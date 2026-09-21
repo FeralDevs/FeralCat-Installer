@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browser-based installer for FeralCat — the community custom firmware for the MeowKit-S3, by FeralDevs.">
+  <title>Install FeralCat</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --bg:#0d0d0d; --surface:#161616; --card:#1c1c1c; --line:#2c2c2c;
+      --text:#f4f4f5; --muted:#9a9a9e;
+      --accent:#ff2a3d; --accent-dark:#2e0009; --accent-dim:#8a0016;
+      --warn-bg:#2a0c0f; --warn-line:#5a1620; --warn-text:#ff9aa5;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding:56px 24px; background:var(--bg); color:var(--text); }
+    .installer { width:min(760px,100%); margin:0 auto; }
+    .hero { max-width:680px; margin:0 auto 36px; text-align:center; }
+    .brand { display:inline-flex; align-items:center; gap:10px; margin-bottom:18px; font-weight:800; letter-spacing:.02em; color:var(--muted); text-transform:uppercase; font-size:13px; }
+    .brand .paw { color:var(--accent); font-size:18px; }
+    h1 { margin:0 0 14px; font-size:clamp(40px,7vw,64px); line-height:1.03; letter-spacing:-.045em; }
+    h1 .cat { color:var(--accent); }
+    .version { margin:0 0 16px; font-size:16px; font-weight:700; color:var(--muted); }
+    .version b { color:var(--text); }
+    .description { margin:0; color:var(--muted); font-size:17px; line-height:1.6; }
+    .fork { margin:14px auto 0; max-width:600px; font-size:13px; color:var(--muted); }
+    .phase { margin-top:20px; padding:30px; border:1px solid var(--line); border-radius:22px; background:var(--surface); }
+    h2 { margin:0 0 8px; font-size:clamp(24px,4vw,32px); line-height:1.15; letter-spacing:-.025em; }
+    .phase-description { margin:0; color:var(--muted); font-size:16px; line-height:1.6; }
+    .steps { display:grid; gap:12px; margin:22px 0 0; padding:0; list-style:none; }
+    .step { display:grid; grid-template-columns:36px minmax(0,1fr); gap:15px; align-items:start; padding:20px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+    .step-number { display:grid; width:36px; height:36px; place-items:center; border-radius:50%; background:var(--accent); color:#fff; font-size:15px; font-weight:750; }
+    .step-content { min-width:0; padding-top:5px; color:#d6d6d8; font-size:16px; line-height:1.65; }
+    .step-content p { margin:0; } .step-content strong { color:var(--text); }
+    .ui-label { display:inline-block; padding:1px 7px; border:1px solid var(--line); border-radius:6px; background:#111; color:#eee; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.92em; overflow-wrap:anywhere; }
+    .warning { display:block; padding:14px 16px; border-radius:12px; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-text); font-size:14px; line-height:1.55; }
+    .warning + .warning { margin-top:10px; }
+    .warning strong { color:#ffd0d6; }
+    .gate { margin-top:22px; padding:16px 18px; border:1px solid var(--line); border-radius:14px; background:var(--card); display:flex; gap:12px; align-items:flex-start; }
+    .gate input { margin-top:3px; width:18px; height:18px; accent-color:var(--accent); flex:0 0 auto; }
+    .gate label { color:#d6d6d8; font-size:15px; line-height:1.55; }
+    .install-action { margin-top:18px; opacity:.4; pointer-events:none; transition:opacity .2s; }
+    .install-action.enabled { opacity:1; pointer-events:auto; }
+    .install-button { min-width:240px; padding:15px 28px; border:0; border-radius:12px; background:var(--accent); color:#fff; font:inherit; font-size:16px; font-weight:750; cursor:pointer; }
+    .install-button:hover { background:#ff4757; }
+    .notice { margin-top:16px; padding:16px 18px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--muted); font-size:14px; line-height:1.6; }
+    .notice strong { color:var(--text); }
+    a { color:var(--accent); }
+    .site-footer { max-width:680px; margin:36px auto 0; text-align:center; color:var(--muted); font-size:13px; line-height:1.7; }
+    .site-footer a { color:var(--muted); text-decoration:underline; }
+    esp-web-install-button { --esp-tools-button-color:var(--accent); --esp-tools-button-text-color:#fff; --esp-tools-button-border-radius:12px; }
+    @media (max-width:600px) {
+      body { padding:36px 16px; } .hero { margin-bottom:26px; }
+      .phase { padding:20px 16px; border-radius:16px; }
+      .step { grid-template-columns:32px minmax(0,1fr); gap:12px; padding:16px; }
+      .step-number { width:32px; height:32px; } .step-content { font-size:15px; }
+      .install-button { width:100%; min-width:0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="installer">
+    <header class="hero">
+      <div class="brand"><span class="paw">🐾</span> FeralCat · by FeralDevs</div>
+      <h1>Install <span class="cat">FeralCat</span></h1>
+      <p class="version">Latest version: <b>v0.11.2</b></p>
+      <p class="description">Flash the FeralCat community firmware to your MeowKit-S3 straight from your browser — no command line, no offsets to get wrong.</p>
+      <p class="fork">FeralCat is an <strong>independent community firmware</strong> from FeralDevs. It is <strong>not</strong> the official MeowKit firmware and is not affiliated with or endorsed by MeowKit.</p>
+    </header>
+
+    <section class="phase" aria-labelledby="risk-heading">
+      <h2 id="risk-heading">Read this first</h2>
+      <p class="phase-description">Please understand what you're installing before you continue.</p>
+      <div style="margin-top:18px;">
+        <span class="warning">⚠️ <strong>Experimental firmware — flash at your own risk.</strong> This is unofficial, community testing firmware provided <strong>as-is, with no warranty of any kind</strong>. It may brick, misbehave, or void your warranty. You are solely responsible for your device. <strong>Recovery:</strong> the <a href="https://meowkit.cc/pages/download" target="_blank" rel="noopener">official MeowKit installer</a> restores the factory firmware at any time.</span>
+        <span class="warning">🔐 <strong>Authorized use only.</strong> The WiFi/BLE tools in FeralCat (scanning, deauth/handshake capture, BLE/AP monitoring) are for testing devices and networks <strong>you own or have explicit permission to assess</strong>, and for education. Using them against others without permission may be illegal — you are responsible for complying with the laws where you live.</span>
+      </div>
+      <div class="gate">
+        <input type="checkbox" id="ack" aria-describedby="ack-label">
+        <label id="ack-label" for="ack">I understand this is experimental firmware, I accept the risks, and I will only use its tools where I'm authorized to.</label>
+      </div>
+    </section>
+
+    <section class="phase" aria-labelledby="ready-heading">
+      <h2 id="ready-heading">Get your MeowKit ready</h2>
+      <p class="phase-description">The screen stays off in download mode — that's expected.</p>
+      <ol class="steps">
+        <li class="step"><span class="step-number" aria-hidden="true">1</span><div class="step-content"><p><strong>Power off</strong> the MeowKit and unplug the USB cable.</p></div></li>
+        <li class="step"><span class="step-number" aria-hidden="true">2</span><div class="step-content"><p>Enter <strong>download mode</strong>: hold the rear <strong>BOOT</strong> button (a Dupont jumper works well), then press and hold the power button for 1–2 s and release it. Release BOOT.</p></div></li>
+        <li class="step"><span class="step-number" aria-hidden="true">3</span><div class="step-content"><p>Connect the MeowKit to your computer with a <strong>USB data cable</strong> (not a charge-only cable).</p></div></li>
+      </ol>
+    </section>
+
+    <section class="phase" aria-labelledby="install-heading">
+      <h2 id="install-heading">Install FeralCat</h2>
+      <p class="phase-description">Keep the MeowKit connected until it finishes. Leave <strong>Erase device</strong> enabled — FeralCat changes the partition layout, and a clean flash is the reliable path.</p>
+      <div class="install-action" id="install-action">
+        <esp-web-install-button manifest="./stable/manifest.json">
+          <button slot="activate" class="install-button">Connect &amp; install</button>
+          <span slot="unsupported" class="warning">Your browser can't do this. Use <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> on a desktop computer.</span>
+          <span slot="not-allowed" class="warning">Firmware installation requires a secure (HTTPS) connection.</span>
+        </esp-web-install-button>
+      </div>
+      <div class="notice">Select <span class="ui-label">USB JTAG/serial debug unit (COMxx)</span> when the browser asks, then follow the prompts. <strong>Erase device</strong> wipes saved settings and stored data.</div>
+    </section>
+
+    <section class="phase" aria-labelledby="after-heading">
+      <h2 id="after-heading">After flashing — copy the apps</h2>
+      <p class="phase-description">The firmware alone doesn't contain the native apps — they live on the SD card.</p>
+      <div class="notice">
+        Download <strong>feralcat-apps-v0.11.2.zip</strong> from the
+        <a href="https://github.com/FeralDevs/FeralCat/releases/latest" target="_blank" rel="noopener">latest release</a>
+        and extract it to the SD card so you have <span class="ui-label">/apps/wifianalyzer</span>,
+        <span class="ui-label">/apps/trackerdetect</span>, and the rest (each app = <code>app.elf</code> + <code>app.elf.sig</code> + <code>manifest.ini</code>).
+        Music goes in <span class="ui-label">/music</span> (<code>.mp3</code>). Apps appear as tiles the first time you open the <strong>Apps</strong> menu.
+        <br><br>
+        After this, you can update on-device with no computer: <strong>Firmware ▸ Update over WiFi</strong> (or copy <code>firmware.bin</code> to the SD root).
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>🐾 <strong>FeralCat</strong> — community firmware by FeralDevs ·
+      <a href="https://github.com/FeralDevs/FeralCat" target="_blank" rel="noopener">Source &amp; releases</a> ·
+      <a href="https://discord.gg/BQkmxPj9Me" target="_blank" rel="noopener">Discord</a></p>
+    <p>Not affiliated with, or endorsed by, MeowKit. Factory recovery: <a href="https://meowkit.cc/pages/download" target="_blank" rel="noopener">official MeowKit installer</a>.</p>
+  </footer>
+
+  <script>
+    // Gate the installer behind the acknowledgment checkbox.
+    (function () {
+      var ack = document.getElementById('ack');
+      var action = document.getElementById('install-action');
+      function sync() { action.classList.toggle('enabled', ack.checked); }
+      ack.addEventListener('change', sync);
+      sync();
+    })();
+  </script>
+</body>
+</html>
