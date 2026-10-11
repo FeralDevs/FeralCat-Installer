@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "apps": [
+    {
+      "id": "wifianalyzer",
+      "name": "WiFi Analyzer",
+      "author": "FeralDevs",
+      "version": "1.0.0",
+      "icon": "wifianalyzer",
+      "description": "Live 2.4 GHz WiFi scanner \u2014 channels, RSSI, security.",
+      "size": 4780,
+      "sha256": "20765f7e78adb267773c950a91ac49d1987bd38dd7d162fefd2ed68629466113",
+      "files": {
+        "elf": "apps/wifianalyzer/app.elf",
+        "sig": "apps/wifianalyzer/app.elf.sig",
+        "manifest": "apps/wifianalyzer/manifest.ini"
+      }
+    },
+    {
+      "id": "deauthdetect",
+      "name": "Deauth Detect",
+      "author": "FeralDevs",
+      "version": "1.0.0",
+      "icon": "deauth",
+      "description": "Passive deauth/disassoc attack detector + attacker log.",
+      "size": 4788,
+      "sha256": "e7a627e054c87bfb9ef880dcc0d8ae0036e7541174cef3bd0fa9a89118a28781",
+      "files": {
+        "elf": "apps/deauthdetect/app.elf",
+        "sig": "apps/deauthdetect/app.elf.sig",
+        "manifest": "apps/deauthdetect/manifest.ini"
+      }
+    },
+    {
+      "id": "rogueradar",
+      "name": "Rogue Radar",
+      "author": "FeralDevs",
+      "version": "1.0.0",
+      "icon": "rogueradar",
+      "description": "Evil-twin + beacon-flood / Karma rogue-AP detector.",
+      "size": 8876,
+      "sha256": "f6a6f6ab2739788adc4af863ff852eb73dfedfd2e6dd0f3ff03050a85897bdc5",
+      "files": {
+        "elf": "apps/rogueradar/app.elf",
+        "sig": "apps/rogueradar/app.elf.sig",
+        "manifest": "apps/rogueradar/manifest.ini"
+      }
+    },
+    {
+      "id": "blespamdetect",
+      "name": "BLE Spam Detect",
+      "author": "FeralDevs",
+      "version": "1.0.0",
+      "icon": "blespam",
+      "description": "Detects Apple/Google/MS/Samsung BLE advert spam.",
+      "size": 3932,
+      "sha256": "be657d9057d72c3b62f4270747bb5c864b4f1c0fc1670b6c5e6890ddad1b5c2d",
+      "files": {
+        "elf": "apps/blespamdetect/app.elf",
+        "sig": "apps/blespamdetect/app.elf.sig",
+        "manifest": "apps/blespamdetect/manifest.ini"
+      }
+    },
+    {
+      "id": "probesniffer",
+      "name": "Probe Sniffer",
+      "author": "FeralDevs",
+      "version": "1.0.0",
+      "icon": "probe",
+      "description": "Sniffs 802.11 probe requests + the SSIDs devices leak.",
+      "size": 4780,
+      "sha256": "098b1477c7c9b38b29d4d9fd68e37d7cb2c2878b949e1d1654dd468598ded2b0",
+      "files": {
+        "elf": "apps/probesniffer/app.elf",
+        "sig": "apps/probesniffer/app.elf.sig",
+        "manifest": "apps/probesniffer/manifest.ini"
+      }
+    },
+    {
+      "id": "trackerdetect",
+      "name": "Tracker Detect",
+      "author": "FeralDevs (Caliun)",
+      "version": "1.1.0",
+      "icon": "tracker",
+      "description": "AirTag/Tile/SmartTag detector with a proximity radar.",
+      "size": 8892,
+      "sha256": "d680bc017d4c1b59fef3a1f88f79a5385cc43d0548182320f107e582bf4939c2",
+      "files": {
+        "elf": "apps/trackerdetect/app.elf",
+        "sig": "apps/trackerdetect/app.elf.sig",
+        "manifest": "apps/trackerdetect/manifest.ini"
+      }
+    },
+    {
+      "id": "meowplayer",
+      "name": "MeowPlayer",
+      "author": "FeralDevs",
+      "version": "1.0.0",
+      "icon": "music",
+      "description": "MP3 player for /music \u2014 now-playing, playlist, Speaker/Jack.",
+      "size": 6260,
+      "sha256": "fb5bdbb821f7c45598e3cf4fc60da85e76bbf455691b4b20504006db3a0c6791",
+      "files": {
+        "elf": "apps/meowplayer/app.elf",
+        "sig": "apps/meowplayer/app.elf.sig",
+        "manifest": "apps/meowplayer/manifest.ini"
+      }
+    }
+  ]
+}
