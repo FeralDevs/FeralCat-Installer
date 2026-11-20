@@ -26,6 +26,10 @@ Requirements ESP Web Tools enforces: a **desktop Chrome/Edge** browser, an
 ```
 index.html                     ← the installer page (branding + safety gate)
 stable/manifest.json           ← ESP Web Tools manifest (points at the .bin)
+apps/catalog.json              ← App Store catalog (signed, generated — see below)
+apps/catalog.json.sig          ← its Ed25519 signature (FeralCat release key)
+apps/<id>/                     ← app.elf, app.elf.sig, manifest.ini per app
+tools/build_catalog.py         ← builds, signs and checks the catalog
 firmware/v<version>/            ← merged image + checksum (served same-origin)
   feralcat-OTA-merged-0x0.bin
   SHA256SUMS.txt
@@ -49,3 +53,31 @@ Manual equivalent:
 4. Regenerate `firmware/<tag>/SHA256SUMS.txt`.
 
 Old versions are kept under `firmware/` so previous manifests still resolve.
+
+## App Store catalog
+
+The on-device App Store (Settings ▸ System ▸ App Store) only accepts
+`apps/catalog.json` if `apps/catalog.json.sig` verifies against the FeralCat
+release key. The catalog pins the size and SHA-256 of every `app.elf` and
+`manifest.ini`, and the device rejects any download that doesn't match.
+Each `app.elf` also carries its own release-key signature (`app.elf.sig`).
+
+To add or update an app:
+1. Put the signed `app.elf`, `app.elf.sig` and `manifest.ini` under `apps/<id>/`
+   (`id` is `[a-z0-9_-]`, max 31 chars; `manifest.ini` `id=`/`version=` must match).
+2. Edit the metadata in `apps/catalog.json` by hand: `name`, `author`,
+   `version`, `icon`, `description`, and `min_fw` (the oldest firmware that
+   can run the app; older firmware shows the app as "needs FW").
+3. Regenerate and sign:
+   ```bash
+   tools/build_catalog.py sign --seed /path/outside/repo/app_signing_seed.bin \
+                               --meowsign ../FeralCat/tools/app_signing/meowsign
+   ```
+   This fills in the sizes, hashes and paths, raises `seq` by one, enforces the
+   device limits (max 16 apps, catalog max 16 KB), and writes the signature.
+4. `tools/build_catalog.py check --meowsign …` re-checks a committed catalog
+   (no secret needed).
+
+Devices remember the highest `seq` they have verified and refuse an older
+catalog, so `seq` must only ever go up. **Never commit the signing seed**: the
+script refuses a seed inside the repo, and `.gitignore` blocks the usual names.

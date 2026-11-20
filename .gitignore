@@ -1,0 +1,5 @@
+# Signing secrets never belong here (the seed lives outside the repo)
+*seed*
+keys/
+*.key
+*.pem
