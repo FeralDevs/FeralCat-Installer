@@ -3,6 +3,13 @@ name: Update firmware
 # Point the installer at a FeralCat release. Actions ▸ Update firmware ▸ Run
 # workflow ▸ enter the tag (e.g. v0.11.3). Downloads that release's merged image,
 # refreshes the manifest + the version text on the page, and commits.
+#
+# The image must carry a valid Ed25519 signature by the FeralCat release key
+# (feralcat-OTA-merged-0x0.bin.sig, made by FeralCat's tools/release/
+# sign_release.sh), so the page can never serve a foreign image. The browser
+# flasher can't check signatures itself; this workflow does it before commit.
+# Rollout phase 1: a missing .sig only warns (older tags have none); a present
+# but invalid one fails. Phase 2 will make a missing .sig an error too.
 
 on:
   workflow_dispatch:
@@ -14,11 +21,27 @@ on:
 permissions:
   contents: write
 
+env:
+  # FeralCat release public key (= APP_SIGN_PUBKEY in the firmware). Pinned
+  # here on purpose rather than read from the release being checked.
+  RELEASE_PUBKEY: 0b1311667471025268da14770a39d1b93cc930be50b0333daec50a05011fe97e
+
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out meowsign (FeralCat main)
+        uses: actions/checkout@v4
+        with:
+          repository: FeralDevs/FeralCat
+          ref: main
+          path: .feralcat
+          sparse-checkout: |
+            tools/app_signing
+            lib/monocypher
+      - name: Build meowsign
+        run: .feralcat/tools/app_signing/build.sh
       - name: Fetch merged image + update installer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,7 +54,23 @@ jobs:
           echo "Downloading feralcat-OTA-merged-0x0.bin from FeralDevs/FeralCat@${TAG}"
           gh release download "$TAG" --repo FeralDevs/FeralCat \
             --pattern 'feralcat-OTA-merged-0x0.bin' --dir "$DEST" --clobber
-          ( cd "$DEST" && sha256sum feralcat-OTA-merged-0x0.bin > SHA256SUMS.txt )
+          ASSETS="$(gh release view "$TAG" --repo FeralDevs/FeralCat --json assets -q '.assets[].name')"
+          if grep -qx 'feralcat-OTA-merged-0x0.bin.sig' <<<"$ASSETS"; then
+            gh release download "$TAG" --repo FeralDevs/FeralCat \
+              --pattern 'feralcat-OTA-merged-0x0.bin.sig' --dir "$DEST" --clobber
+          fi
+
+          IMG="$DEST/feralcat-OTA-merged-0x0.bin"
+          if [ -f "$IMG.sig" ]; then
+            .feralcat/tools/app_signing/meowsign verify "$RELEASE_PUBKEY" "$IMG" "$IMG.sig" \
+              || { echo "::error::${TAG}: merged image signature does NOT verify — refusing to publish"; exit 1; }
+            echo "Signature OK (FeralCat release key)."
+            ( cd "$DEST" && sha256sum feralcat-OTA-merged-0x0.bin feralcat-OTA-merged-0x0.bin.sig > SHA256SUMS.txt )
+          else
+            echo "::warning::${TAG} has no feralcat-OTA-merged-0x0.bin.sig — publishing an UNSIGNED image (allowed during rollout phase 1 only)"
+            ( cd "$DEST" && sha256sum feralcat-OTA-merged-0x0.bin > SHA256SUMS.txt )
+          fi
+          rm -rf .feralcat
 
           # Rewrite the manifest for the new version + path.
           cat > stable/manifest.json <<JSON
