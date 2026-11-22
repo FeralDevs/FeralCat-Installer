@@ -10,8 +10,9 @@ This script is the one place those numbers are produced.
   tools/build_catalog.py sign --seed ~/keys/app_signing_seed.bin \\
                               --meowsign ../FeralCat/tools/app_signing/meowsign
 
-  # check what is committed (no secret needed)
-  tools/build_catalog.py check --meowsign ../FeralCat/tools/app_signing/meowsign
+  # check what is committed (no secret needed); this is what CI runs
+  tools/build_catalog.py check --meowsign ../FeralCat/tools/app_signing/meowsign \\
+                               [--out regenerated.json] [--feralcat ../FeralCat]
 
 Metadata (name, author, version, icon, description, min_fw) is edited by hand
 in apps/catalog.json; sizes, hashes, file paths, schema and seq are generated.
@@ -178,13 +179,39 @@ def cmd_check(args):
     if not isinstance(current.get("seq"), int) or current["seq"] < 1:
         raise CatalogError("seq must be a positive integer")
     _, data = build(current, args.meowsign, current["seq"])
+    if args.feralcat:
+        compare_with_feralcat(current["apps"], args.feralcat)
     if data != raw:
-        with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as t:
-            t.write(data)
-        raise CatalogError(f"catalog.json is stale (sizes/hashes/format); regenerated copy: {t.name}")
+        if args.out:
+            out = args.out
+            with open(out, "wb") as f:
+                f.write(data)
+        else:
+            with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as t:
+                t.write(data)
+            out = t.name
+        raise CatalogError(f"catalog.json is stale (sizes/hashes/format); regenerated copy: {out} "
+                           "(review it, then re-sign with `sign`)")
     if not os.path.isfile(CATALOG_SIG) or not meowsign_verify(args.meowsign, CATALOG, CATALOG_SIG):
         raise CatalogError("apps/catalog.json.sig missing or not valid for catalog.json")
     print(f"catalog.json OK: seq {current['seq']}, {len(current['apps'])} apps, {len(raw)} bytes, signature valid")
+
+
+def compare_with_feralcat(apps, feralcat):
+    """Warn (not fail) where an app differs from the FeralCat checkout: the
+    catalog may lag on purpose, but drift should be a visible decision."""
+    prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") else "warning: "
+    for app in apps:
+        src = os.path.join(feralcat, "sd files", "apps", app["id"])
+        if not os.path.isdir(src):
+            print(f"{prefix}{app['id']}: not in FeralCat 'sd files/apps'", file=sys.stderr)
+            continue
+        for name in ("app.elf", "app.elf.sig", "manifest.ini"):
+            ours = os.path.join(ROOT, "apps", app["id"], name)
+            theirs = os.path.join(src, name)
+            if not os.path.isfile(theirs) or sha256_file(ours) != sha256_file(theirs):
+                print(f"{prefix}{app['id']}/{name} differs from FeralCat; "
+                      "update the app here and re-sign the catalog", file=sys.stderr)
 
 
 def main():
@@ -194,6 +221,9 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("--meowsign", default=os.environ.get("MEOWSIGN", "meowsign"),
                        help="path to the meowsign tool (FeralCat tools/app_signing)")
+        if name == "check":
+            p.add_argument("--out", help="where to write the regenerated catalog if stale")
+            p.add_argument("--feralcat", help="FeralCat checkout to compare apps with (warnings only)")
         if name == "sign":
             p.add_argument("--seed", default=os.environ.get("FERALCAT_SIGNING_SEED"),
                            required="FERALCAT_SIGNING_SEED" not in os.environ,

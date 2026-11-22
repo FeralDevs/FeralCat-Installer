@@ -1,0 +1,55 @@
+name: App Store catalog
+
+# Regenerates apps/catalog.json from the files under apps/ (size, sha256,
+# manifest hash, paths) and fails if the committed catalog differs, if a
+# manifest's version/id doesn't match the catalog, if an app.elf.sig or
+# catalog.json.sig doesn't verify against the FeralCat release key, or if the
+# device limits are exceeded. The regenerated catalog is uploaded so it can be
+# reviewed and then signed offline (`tools/build_catalog.py sign`); the
+# signing seed is never available to CI.
+#
+# Also warns where an app differs from FeralCat main (`sd files/apps`).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check out FeralCat (meowsign + apps)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: FeralDevs/FeralCat
+          path: feralcat
+          sparse-checkout: |
+            lib/monocypher
+            tools/app_signing
+            sd files/apps
+          persist-credentials: false
+      - name: Build meowsign
+        run: |
+          MC=feralcat/lib/monocypher/src
+          cc -O2 -std=c99 -I"$MC" feralcat/tools/app_signing/meowsign.c \
+             "$MC/monocypher.c" "$MC/monocypher-ed25519.c" -o "$RUNNER_TEMP/meowsign"
+      - name: Regenerate and check catalog.json
+        run: |
+          python3 tools/build_catalog.py check --meowsign "$RUNNER_TEMP/meowsign" \
+            --out "$RUNNER_TEMP/catalog.json" --feralcat feralcat
+      - name: Retain the regenerated catalog (sign it offline)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: catalog-regenerated
+          path: ${{ runner.temp }}/catalog.json
+          if-no-files-found: ignore
